@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Cpu,
+  Gpu,
   MemoryStick,
   HardDrive,
   Clock,
@@ -85,6 +86,7 @@ export default function System() {
 
   const now = data?.now;
   const hardware = data?.hardware;
+  const gpuPct = hardware?.gpuPct;
   const idle = data ? data.active.render === 0 && data.active.upload === 0 : true;
 
   return (
@@ -115,7 +117,7 @@ export default function System() {
       ) : (
         <>
           {/* System resources */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7 gap-4">
             <Gauge
               icon={<Cpu />}
               label={t("system.cpu")}
@@ -127,6 +129,22 @@ export default function System() {
                   : `${t("system.avgOver", { n: now!.sampleSec })} · ${t("system.cores", { n: now!.cpuCount })}`
               }
             />
+            {gpuPct != null ? (
+              <Gauge
+                icon={<Gpu />}
+                label={t("system.gpuLoad")}
+                value={`${gpuPct}%`}
+                pct={gpuPct}
+                hint={t("system.gpuLoadSample", { n: now!.sampleSec })}
+              />
+            ) : (
+              <Stat
+                icon={<Gpu />}
+                label={t("system.gpuLoad")}
+                value="—"
+                hint={t("system.gpuLoadUnavailable")}
+              />
+            )}
             {hardware?.tempC != null ? (
               <Gauge
                 icon={<Thermometer />}
@@ -280,15 +298,13 @@ function HistoryChart({ history }: { history: SystemStatus["history"] }) {
       </div>
     );
   }
-  const cpuKey = t("system.chartCpu");
-  const ramKey = t("system.chartRam");
-  const tempKey = t("system.chartTemp");
-  const hasTemp = history.some((p) => p.tempC != null);
+  const hasGpu = history.some((p) => p.gpuPct != null);
+  const hasCpuTemp = history.some((p) => p.cpuTempC != null);
   const data = history.map((p) => ({
-    t: new Date(p.t).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }),
-    [cpuKey]: p.cpu,
-    [ramKey]: p.memPct,
-    [tempKey]: p.tempC,
+    time: new Date(p.t).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", hour12: false }),
+    cpu: p.cpu,
+    gpuPct: p.gpuPct,
+    cpuTempC: p.cpuTempC,
   }));
   return (
     <div className="card bg-base-100 border border-base-300">
@@ -297,21 +313,50 @@ function HistoryChart({ history }: { history: SystemStatus["history"] }) {
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-              <XAxis dataKey="t" fontSize={12} tickMargin={6} minTickGap={40} />
-              <YAxis fontSize={12} width={40} domain={[0, 100]} unit="%" />
+              <CartesianGrid yAxisId="load" strokeDasharray="3 3" stroke="#e5e7eb" />
+              <XAxis dataKey="time" fontSize={12} tickMargin={6} minTickGap={40} />
+              <YAxis yAxisId="load" fontSize={12} width={40} domain={[0, 100]} unit="%" />
+              {hasCpuTemp && (
+                <YAxis
+                  yAxisId="temperature"
+                  orientation="right"
+                  fontSize={12}
+                  width={56}
+                  domain={["auto", "auto"]}
+                  unit=" °C"
+                />
+              )}
               <Tooltip />
               <Legend />
-              <Line type="monotone" dataKey={cpuKey} stroke="#6419e6" strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey={ramKey} stroke="#1d4ed8" strokeWidth={2} dot={false} />
-              {hasTemp && (
+              <Line
+                yAxisId="load"
+                type="monotone"
+                dataKey="cpu"
+                name={t("system.chartCpu")}
+                stroke="#6419e6"
+                strokeWidth={2}
+                dot={false}
+              />
+              {hasGpu && (
                 <Line
+                  yAxisId="load"
                   type="monotone"
-                  dataKey={tempKey}
+                  dataKey="gpuPct"
+                  name={t("system.chartGpu")}
+                  stroke="#047857"
+                  strokeWidth={2}
+                  dot={false}
+                />
+              )}
+              {hasCpuTemp && (
+                <Line
+                  yAxisId="temperature"
+                  type="monotone"
+                  dataKey="cpuTempC"
+                  name={t("system.chartCpuTemp")}
                   stroke="#dc2626"
                   strokeWidth={2}
                   dot={false}
-                  connectNulls
                 />
               )}
             </LineChart>
@@ -356,7 +401,7 @@ function Gauge({
           <span className="text-base-content/40">{icon}</span>
         </div>
         <div className="text-3xl font-bold leading-none">{value}</div>
-        <progress className={`progress ${color} w-full h-2`} value={pct} max={100} />
+        <progress className={`progress ${color} w-full h-2`} aria-label={label} value={pct} max={100} />
         {hint && <div className="text-xs text-base-content/50">{hint}</div>}
       </div>
     </div>

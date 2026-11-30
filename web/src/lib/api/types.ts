@@ -944,6 +944,7 @@ export interface SystemStatus {
     tempLabel: string | null;
     cpuTempC: number | null;
     gpuTempC: number | null;
+    gpuPct: number | null;
     fanRpm: number | null;
     sensors: {
       kind: "cpu" | "gpu" | "system" | "other";
@@ -953,7 +954,16 @@ export interface SystemStatus {
   };
   active: { render: number; upload: number };
   scheduler: { lastTickAt: number | null; lastPostAt: number | null };
-  history: { t: number; cpu: number; memPct: number; rssMb: number; diskPct: number; tempC: number | null }[];
+  history: {
+    t: number;
+    cpu: number;
+    gpuPct: number | null;
+    memPct: number;
+    rssMb: number;
+    diskPct: number;
+    tempC: number | null;
+    cpuTempC: number | null;
+  }[];
   domain: {
     videosQueued: number;
     accountsTotal: number;

@@ -22,10 +22,12 @@ export type TaskKind = "render" | "upload";
 export interface HistoryPoint {
   t: number; // epoch ms
   cpu: number; // CPU % over the sample window (0..100)
+  gpuPct: number | null; // GPU % reported by the driver
   memPct: number; // system RAM used %
   rssMb: number; // this process RSS, MB
   diskPct: number; // used % on the data partition
   tempC: number | null; // selected hardware temperature, °C
+  cpuTempC: number | null;
 }
 
 export interface TemperatureSensor {
@@ -39,6 +41,7 @@ export interface HardwareSnapshot {
   tempLabel: string | null;
   cpuTempC: number | null;
   gpuTempC: number | null;
+  gpuPct: number | null;
   fanRpm: number | null;
   sensors: TemperatureSensor[];
 }
@@ -105,6 +108,7 @@ let lastHardware: HardwareSnapshot = {
   tempLabel: null,
   cpuTempC: null,
   gpuTempC: null,
+  gpuPct: null,
   fanRpm: null,
   sensors: [],
 };
@@ -115,6 +119,20 @@ async function readText(path: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+async function readGpuLoad(): Promise<number | null> {
+  const drmPath = "/sys/class/drm";
+  const entries = await readdir(drmPath).catch(() => []);
+  const cards = entries.filter((entry) => /^card\d+$/.test(entry));
+  const readings = await Promise.all(
+    cards.map(async (card) => {
+      const raw = await readText(join(drmPath, card, "device", "gpu_busy_percent"));
+      return raw ? Number(raw) : NaN;
+    }),
+  );
+  const available = readings.filter((pct) => Number.isInteger(pct) && pct >= 0 && pct <= 100);
+  return available.length ? Math.max(...available) : null;
 }
 
 function parseSysfsTemp(raw: string | null): number | null {
@@ -224,9 +242,10 @@ function pickTemp(sensors: TemperatureSensor[], kind: TemperatureSensor["kind"])
 }
 
 async function readHardware(): Promise<HardwareSnapshot> {
-  const [{ sensors: hwmonSensors, fanRpm }, thermalSensors] = await Promise.all([
+  const [{ sensors: hwmonSensors, fanRpm }, thermalSensors, gpuPct] = await Promise.all([
     readHwmonSensors(),
     readThermalZoneSensors(),
+    readGpuLoad(),
   ]);
   const sensors = [...hwmonSensors, ...thermalSensors]
     .sort((a, b) => tempPriority(a) - tempPriority(b) || b.tempC - a.tempC)
@@ -239,6 +258,7 @@ async function readHardware(): Promise<HardwareSnapshot> {
     tempLabel: selected?.label ?? null,
     cpuTempC: cpu?.tempC ?? null,
     gpuTempC: gpu?.tempC ?? null,
+    gpuPct,
     fanRpm,
     sensors,
   };
@@ -275,10 +295,12 @@ export function startSampler(diskPath: string): void {
     ring.push({
       t: Date.now(),
       cpu: Math.round(lastCpuPct),
+      gpuPct: hardware.gpuPct,
       memPct: Math.round(memUsedPct()),
       rssMb: Math.round(process.memoryUsage().rss / 1048576),
       diskPct: Math.round(lastDisk.usedPct),
       tempC: lastHardware.tempC,
+      cpuTempC: hardware.cpuTempC,
     });
     while (ring.length > RING_MAX) ring.shift();
   };

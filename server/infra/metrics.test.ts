@@ -41,6 +41,7 @@ test("snapshot exposes live fields, history array and active counters", () => {
   assert.ok(s.now.cpuPct >= 0 && s.now.cpuPct <= 100);
   assert.ok(s.hardware);
   assert.ok("tempC" in s.hardware);
+  assert.equal(s.hardware.gpuPct, null);
   assert.ok("fanRpm" in s.hardware);
   assert.ok(Array.isArray(s.hardware.sensors));
   assert.ok(Array.isArray(s.history));
