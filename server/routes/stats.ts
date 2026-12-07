@@ -1,6 +1,5 @@
 // Channel statistics + analytics: snapshot rows with deltas, audience totals, platform summary,
-// per-user analytics, and the YouTube refresh endpoints (full + data-only). Handlers moved VERBATIM
-// from index.ts; the per-channel refresh shares stats-refresh.ts with the Telegram bot.
+// per-user analytics, and the YouTube refresh endpoints (full + data-only).
 import type { FastifyInstance } from "fastify";
 import type { Db } from "../db.ts";
 import { fetchChannelStats } from "../services/stats.ts";
@@ -79,9 +78,6 @@ export function registerStatsRoutes(app: FastifyInstance, db: Db, deps: RouteDep
     await Promise.all(
       accounts.map(async (a) => {
         if (a.status !== "connected" || (a.platform && a.platform !== "youtube")) return;
-        // Shared with the Telegram bot — see refreshAccountStats() in stats-refresh.ts. The creds/token
-        // null-checks, 15-min/6-h TTL caching, snapshot write and error/notification side-effects all
-        // live there now; statsRefreshHooks replays exactly the log+error_log+notification this route did.
         const { error } = await refreshAccountStats({
           db,
           account: a,

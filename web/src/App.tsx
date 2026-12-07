@@ -35,7 +35,6 @@ const CircleEditor = lazy(pageLoaders.circleEditor);
 const CircleLibrary = lazy(pageLoaders.circleLibrary);
 const Login = lazy(pageLoaders.login);
 const Register = lazy(pageLoaders.register);
-const TelegramMiniApp = lazy(pageLoaders.telegramMiniApp);
 const Signals = lazy(pageLoaders.signals);
 const SignalsAnalysis = lazy(pageLoaders.signalsAnalysis);
 const StasReport = lazy(pageLoaders.stasReport);
@@ -132,14 +131,6 @@ function RootRoutes() {
         element={
           <Suspense fallback={<StasReportFallback />}>
             <StasReport />
-          </Suspense>
-        }
-      />
-      <Route
-        path="/tg"
-        element={
-          <Suspense fallback={<TelegramMiniAppFallback />}>
-            <TelegramMiniApp />
           </Suspense>
         }
       />
@@ -240,10 +231,6 @@ function BootShell() {
       </div>
     </div>
   );
-}
-
-function TelegramMiniAppFallback() {
-  return <div className="tg-mini tg-mini--loading">Загрузка панели…</div>;
 }
 
 export default function App() {

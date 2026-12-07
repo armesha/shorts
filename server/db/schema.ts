@@ -312,33 +312,6 @@ export function applySchema(db: DatabaseSync): void {
       updated_at TEXT NOT NULL DEFAULT (datetime('now')),
       PRIMARY KEY (namespace, car_id, seat_id)
     );
-    CREATE TABLE IF NOT EXISTS password_resets (
-      user_id INTEGER PRIMARY KEY,
-      code_hash TEXT NOT NULL,
-      expires_at TEXT NOT NULL,
-      attempts INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-    CREATE TABLE IF NOT EXISTS telegram_links (
-      token TEXT PRIMARY KEY,
-      purpose TEXT NOT NULL,            -- 'bind' | 'login'
-      user_id INTEGER,                 -- bind: the logged-in user; login: matched user (set on /start)
-      telegram_id TEXT,
-      telegram_username TEXT,
-      chat_id TEXT,
-      status TEXT NOT NULL DEFAULT 'pending', -- pending|ready|consumed|nomatch|conflict
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-    CREATE TABLE IF NOT EXISTS user_telegram_preferences (
-      user_id INTEGER PRIMARY KEY,
-      post_success INTEGER NOT NULL DEFAULT 0,
-      post_failures INTEGER NOT NULL DEFAULT 1,
-      generation_done INTEGER NOT NULL DEFAULT 1,
-      quota_warnings INTEGER NOT NULL DEFAULT 1,
-      channel_alerts INTEGER NOT NULL DEFAULT 1,
-      stats_digest TEXT NOT NULL DEFAULT 'weekly',
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
     CREATE TABLE IF NOT EXISTS oauth_clients (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL,
@@ -477,14 +450,6 @@ export function applySchema(db: DatabaseSync): void {
   addColumn("channel_stats", "subscribers_gained INTEGER NOT NULL DEFAULT 0");
   addColumn("channel_stats", "subscribers_lost INTEGER NOT NULL DEFAULT 0");
   addColumn("channel_stats", "analytics_taken_at TEXT");
-  for (const col of ["telegram_id", "telegram_username"]) addColumn("users", `${col} TEXT`);
-  try {
-    db.exec(
-      "CREATE UNIQUE INDEX IF NOT EXISTS idx_users_telegram_id ON users(telegram_id) WHERE telegram_id IS NOT NULL",
-    );
-  } catch {
-    /* older SQLite without partial indexes — binding still works, uniqueness just not DB-enforced */
-  }
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_one_super_admin ON users(is_super_admin) WHERE is_super_admin = 1");
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_history_account_published ON history(account_id, published_at);

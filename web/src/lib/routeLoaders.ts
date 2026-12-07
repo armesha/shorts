@@ -24,7 +24,6 @@ const routeLoaders = {
   circleLibrary: () => import("../pages/CircleLibrary"),
   login: () => import("../pages/Login"),
   register: () => import("../pages/Register"),
-  telegramMiniApp: () => import("../pages/TelegramMiniApp"),
   signals: () => import("../pages/Signals"),
   signalsAnalysis: () => import("../pages/SignalsAnalysis"),
   stasReport: () => import("../pages/StasReport"),
@@ -56,7 +55,6 @@ function loaderKeyForPath(path: string): keyof typeof routeLoaders | null {
   if (pathname.startsWith("/accounts/")) return "accountDetail";
   if (pathname === "/admin/analytics") return "statistics";
   if (pathname === "/social") return "accounts";
-  if (pathname === "/tg") return "telegramMiniApp";
   if (pathname === "/signals/analysis") return "signalsAnalysis";
   if (pathname === "/stas") return "stasReport";
 

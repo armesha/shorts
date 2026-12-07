@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   Trash2,
   Lock,
-  Send,
   Copy,
   Plus,
   Pencil,
@@ -13,8 +12,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
-import { apiClient, ApiError, type OAuthClient, type OAuthClientsResponse, type TelegramPreferences } from "../lib/api";
-import TelegramConnect from "../components/TelegramConnect";
+import { apiClient, ApiError, type OAuthClient, type OAuthClientsResponse } from "../lib/api";
 import PasswordInput from "../components/PasswordInput";
 import { confirmDialog } from "../lib/confirm";
 import { AppIcon } from "../components/AppIcon";
@@ -52,7 +50,6 @@ export default function Settings() {
 
       <GoogleKeysManager />
 
-      <TelegramLink />
 
       <ChangePassword />
     </div>
@@ -800,119 +797,6 @@ function previewPalette(id: DesignId) {
 	      };
 	  }
 	}
-
-// Link a Telegram account → enables one-click "Login with Telegram" and bot-delivered password recovery.
-function TelegramLink() {
-  const { t } = useT();
-  const [st, setSt] = useState<{
-    enabled: boolean;
-    bot: string | null;
-    linked: boolean;
-    username: string | null;
-  } | null>(null);
-  const [prefs, setPrefs] = useState<TelegramPreferences | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-
-  const load = () => {
-    apiClient
-      .telegramStatus()
-      .then(setSt)
-      .catch(() => setSt({ enabled: false, bot: null, linked: false, username: null }));
-    apiClient
-      .telegramPreferences()
-      .then(setPrefs)
-      .catch(() => setPrefs(null));
-  };
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function unbind() {
-    if (!(await confirmDialog(t("settings.tgUnbindConfirm"), { title: t("settings.tgUnbindTitle"), confirmText: t("settings.tgUnbind"), danger: true }))) return;
-    setBusy(true);
-    setMsg(null);
-    try {
-      await apiClient.telegramUnbind();
-      setMsg({ ok: true, text: t("settings.tgUnbound") });
-      await load();
-    } catch (err) {
-      setMsg({ ok: false, text: err instanceof ApiError ? err.message : t("settings.tgUnbindErr") });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (!st) return null; // still loading
-  const botMenuUrl = st.bot ? `https://t.me/${st.bot}?start=menu` : "";
-  const botSettingsUrl = st.bot ? `https://t.me/${st.bot}?start=settings` : "";
-  const enabledPrefs = prefs
-    ? [prefs.channelAlerts, prefs.quotaWarnings, prefs.postFailures, prefs.postSuccess, prefs.generationDone].filter(Boolean).length
-    : null;
-
-  return (
-    <section className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <Send className="text-primary" size={18} />
-          <h2 className="card-title text-base">{t("settings.tgTitle")}</h2>
-          {st.enabled &&
-            (st.linked ? (
-              <span className="badge badge-success badge-sm">{t("settings.tgLinked")}</span>
-            ) : (
-              <span className="badge badge-ghost badge-sm">{t("settings.tgNotLinked")}</span>
-            ))}
-        </div>
-
-        {!st.enabled ? (
-          <p className="text-sm text-base-content/60">
-            {t("settings.tgNotConfigured")}
-          </p>
-        ) : st.linked ? (
-          <>
-            <p className="text-sm text-base-content/70">
-              {t("settings.tgLinkedPre")} <b>{st.username}</b>. {t("settings.tgLinkedPost")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <a className="btn btn-primary btn-sm gap-1" href={botSettingsUrl || undefined} target="_blank" rel="noreferrer">
-                <Send size={14} /> {t("settings.tgOpenSettings")}
-              </a>
-              <a className="btn btn-outline btn-sm gap-1" href={botMenuUrl || undefined} target="_blank" rel="noreferrer">
-                {t("settings.tgOpenPanel")}
-              </a>
-              <button className="btn btn-ghost btn-sm text-error gap-1" onClick={unbind} disabled={busy}>
-                <Trash2 size={14} /> {t("settings.tgUnbind")}
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5 text-xs">
-              <span className="badge badge-ghost badge-sm">{t("settings.tgChipStats")}</span>
-              <span className="badge badge-ghost badge-sm">{t("settings.tgChipAlerts", { n: enabledPrefs ?? "…" })}</span>
-              <span className="badge badge-ghost badge-sm">{t("settings.tgChipDigest", { value: prefs ? t(`settings.tgDigestValue.${prefs.statsDigest}`) : "…" })}</span>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-base-content/70">
-              {t("settings.tgBindPre")}{st.bot ? <> ({t("settings.tgBot")} <b>@{st.bot}</b>)</> : null}{t("settings.tgBindMid")} <b>Start</b> {t("settings.tgBindPost")}
-            </p>
-            <TelegramConnect mode="bind" onDone={() => load()} />
-          </>
-        )}
-
-        {msg && (
-          <div className={`text-sm flex items-center gap-1 ${msg.ok ? "text-success" : "text-error"}`}>
-            {msg.ok ? <Check size={14} /> : <AlertTriangle size={14} />} {msg.text}
-          </div>
-        )}
-        {st.enabled && (
-          <p className="text-xs text-base-content/50">
-            {t("settings.tgDomainNote")}
-          </p>
-        )}
-      </div>
-    </section>
-  );
-}
 
 // Self-service password change — any logged-in user changes their OWN password.
 function ChangePassword() {

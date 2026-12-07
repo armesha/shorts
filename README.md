@@ -34,7 +34,7 @@ falls back to the old embedded `npm run server` mode.
 | Path | What |
 |------|------|
 | `src/`       | core pipeline — render (HTML→image via Chrome), video (ffmpeg), per-deck modules, deck registry |
-| `server/`    | Fastify API — routes, SQLite data layer (`db.ts`), auth, scheduler, YouTube/Telegram services |
+| `server/`    | Fastify API — routes, SQLite data layer (`db.ts`), auth, scheduler, YouTube services |
 | `web/`       | Vite + React + TS + Tailwind/DaisyUI dashboard (the site) |
 | `data/`      | generated decks + runtime DB/output (gitignored) |
 | `assets/`    | backgrounds, audio, avatars, prebuilt video packs |
@@ -45,7 +45,7 @@ falls back to the old embedded `npm run server` mode.
 
 TypeScript · Node + Fastify (run via `tsx`, no build step) · SQLite (`node:sqlite`) ·
 React + Vite · Tailwind + daisyUI · puppeteer-core + system Chrome · ffmpeg ·
-YouTube Data/Analytics API · Telegram Bot API.
+YouTube Data/Analytics API.
 
 ## For agents / contributors
 

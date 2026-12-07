@@ -15,7 +15,7 @@ import type {
   VideoLibraryKind, VideoLibraryPage, VideoLibrarySort, BulkPostNowResponse,
   ChannelThemeBlockAccount, ChannelThemeBlocksResponse, ChannelThemeBlockGenerateResult,
   ChannelThemeBlockNormalizeResult, ChannelThemeBlockScheduleResult, ChannelThemeBlockSourceGroup,
-  AnecdoteTemplateExamplesResponse, TelegramMiniPanel, TelegramPreferences,
+  AnecdoteTemplateExamplesResponse,
   GeminiTtsCharacter, GeminiTtsCharactersResponse, GeminiTtsOptions, GeminiTtsPreviewRequest, GeminiTtsPreviewResult,
   GeminiTtsLipSyncTimeline,
   CircleAdvertiser, CircleAdvertiserInput, CircleAdvertiserState,
@@ -41,42 +41,6 @@ export const apiClient = {
     send<AuthUser>("/auth/register", "POST", { username, password, timezone: browserTimeZone() }),
   updateTimezone: (timezone: string) => send<AuthUser>("/auth/timezone", "PUT", { timezone }),
   logout: () => send<{ ok: boolean }>("/auth/logout", "POST", {}),
-  // Telegram via the bot (press Start): info / link-status / bind / login / unbind.
-  telegramInfo: () => get<{ enabled: boolean; bot: string | null }>("/auth/telegram/info"),
-  telegramStatus: () =>
-    get<{ enabled: boolean; bot: string | null; linked: boolean; username: string | null }>(
-      "/auth/telegram/me",
-    ),
-  telegramPreferences: () => get<TelegramPreferences>("/auth/telegram/preferences"),
-  updateTelegramPreferences: (prefs: TelegramPreferences) =>
-    send<TelegramPreferences>("/auth/telegram/preferences", "PUT", prefs),
-  telegramMiniAuth: (initData: string) =>
-    send<TelegramMiniPanel>("/tg/auth", "POST", { initData }),
-  telegramMiniPanel: () => get<TelegramMiniPanel>("/tg/panel"),
-  updateTelegramMiniPreferences: (initData: string, preferences: TelegramPreferences) =>
-    send<TelegramPreferences>("/tg/preferences", "POST", { initData, preferences }),
-  telegramUnbind: () => send<{ ok: boolean }>("/auth/telegram/unbind", "POST", {}),
-  tgBindStart: () =>
-    send<{ token: string; url: string; bot: string }>("/auth/telegram/bind/start", "POST", {}),
-  tgBindStatus: (token: string) =>
-    get<{ status: string; username?: string | null }>(
-      `/auth/telegram/bind/status?token=${encodeURIComponent(token)}`,
-    ),
-  tgLoginStart: () =>
-    send<{ token: string; url: string; bot: string }>("/auth/telegram/login/start", "POST", {}),
-  tgLoginStatus: (token: string) =>
-    get<{ status: string; user?: AuthUser }>(
-      `/auth/telegram/login/status?token=${encodeURIComponent(token)}`,
-    ),
-  tgRegisterStart: () =>
-    send<{ token: string; url: string; bot: string }>("/auth/telegram/register/start", "POST", {}),
-  tgRegisterStatus: (token: string) =>
-    get<{ status: string; user?: AuthUser }>(
-      `/auth/telegram/register/status?token=${encodeURIComponent(token)}`,
-    ),
-  recoverStart: (username: string) => send<{ ok: boolean }>("/auth/recover/start", "POST", { username }),
-  recoverComplete: (username: string, code: string, newPassword: string) =>
-    send<{ ok: boolean }>("/auth/recover/complete", "POST", { username, code, newPassword }),
   status: () => get<AppStatus>("/config"),
   signals: () => get<SignalsResponse>("/signals"),
   updateSignalsSettings: (settings: SignalsSettings) =>

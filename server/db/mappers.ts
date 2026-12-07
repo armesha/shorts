@@ -115,8 +115,6 @@ export const rowToUserAuth = (r: Row): UserAuth => ({
   timezone: normalizeTimeZone(r.timezone),
   failedAttempts: Number(r.failed_attempts) || 0,
   lockedUntil: r.locked_until ?? null,
-  telegramId: r.telegram_id ?? null,
-  telegramUsername: r.telegram_username ?? null,
   createdAt: r.created_at,
 });
 

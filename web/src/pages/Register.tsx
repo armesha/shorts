@@ -1,8 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import TelegramConnect from "../components/TelegramConnect";
 import { AppIcon } from "../components/AppIcon";
-import { apiClient, ApiError, type AuthUser } from "../lib/api";
+import { apiClient, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import PasswordInput from "../components/PasswordInput";
@@ -17,20 +16,6 @@ export default function Register() {
   const [password2, setPassword2] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [tgEnabled, setTgEnabled] = useState(false);
-
-  useEffect(() => {
-    apiClient
-      .telegramInfo()
-      .then((i) => setTgEnabled(i.enabled))
-      .catch(() => setTgEnabled(false));
-  }, []);
-
-  function done(user?: AuthUser) {
-    if (!user) return;
-    setUser(user);
-    window.location.replace("/channels");
-  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -40,7 +25,8 @@ export default function Register() {
     setBusy(true);
     try {
       const user = await apiClient.register(username.trim(), password);
-      done(user);
+      setUser(user);
+      window.location.replace("/channels");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("register.errNetwork"));
     } finally {
@@ -114,24 +100,6 @@ export default function Register() {
             {t("register.create")}
           </button>
         </form>
-
-        {tgEnabled && (
-          <>
-            <div className="auth-divider">{t("login.or")}</div>
-            <div className="auth-telegram">
-              <TelegramConnect
-                mode="register"
-                onDone={done}
-                buttonClassName="auth-button auth-button--telegram"
-                linkClassName="auth-button auth-button--telegram"
-                quietButtonClassName="auth-button auth-button--quiet"
-                statusClassName="auth-status"
-                successClassName="auth-alert auth-alert--success"
-                errorClassName="auth-alert"
-              />
-            </div>
-          </>
-        )}
 
         <p className="auth-footer">
           {t("register.haveAccount")}{" "}

@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { mkdir, open, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, resolve } from "node:path";
@@ -9,11 +9,6 @@ const OWNED_SOURCE_RE = /^circle-u([1-9]\d*)-/;
 
 export function circleSourcePrefix(userId: number): string {
   return `circle-u${Math.max(1, Math.trunc(userId))}`;
-}
-
-export function telegramCircleSourceName(userId: number, fileUniqueId: string): string {
-  const fingerprint = createHash("sha256").update(fileUniqueId).digest("hex").slice(0, 20);
-  return `${circleSourcePrefix(userId)}-telegram-${fingerprint}.mp4`;
 }
 
 export function circleSourceOwnerId(fileName: string): number | null {

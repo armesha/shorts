@@ -25,20 +25,16 @@ import { ensureSuperAdminBootstrap } from "./services/super-admin-bootstrap.ts";
 import { startGeminiTtsLocalJobRunner } from "./services/gemini-tts-local-jobs.ts";
 
 // ---- Foundation singletons (built once, injected everywhere) ----
-import { makeAuthSession, getCookie, SESSION_COOKIE, setSessionCookie } from "./infra/auth-session.ts";
+import { makeAuthSession, getCookie, SESSION_COOKIE } from "./infra/auth-session.ts";
 import { makeDeckAccess } from "./services/deck-access.ts";
 import { makeNotifier } from "./services/notify-stream.ts";
 import { makeBuildLibraryVideo } from "./services/library-build.ts";
-import { startTelegramDigestScheduler } from "./services/telegram-digest.ts";
-import { youtubeAnalyticsRange, summarizeStoredAnalytics } from "./services/analytics-range.ts";
-import { ytErrorMessage } from "./services/youtube-errors.ts";
 import { syncContentLibraryIndex } from "./services/content-library-index.ts";
 import { makeRouteDeps } from "./routes/deps.ts";
 import { markPackLibraryVideoUsed } from "./services/pack-gen.ts";
 
 // ---- Route modules ----
 import { registerPasswordRoutes } from "./routes/password-routes.ts";
-import { registerTelegramRoutes } from "./routes/telegram-routes.ts";
 import { registerPsychCardsRoutes } from "./routes/psych-cards-routes.ts";
 import { registerPacksRoutes } from "./routes/packs-routes.ts";
 import { registerAuthRoutes } from "./routes/auth.ts";
@@ -268,16 +264,6 @@ const PUBLIC_API = new Set([
   "/api/health",
   "/api/auth/login",
   "/api/auth/register",
-  "/api/auth/telegram/info", // pre-login: is Telegram offered here + bot @username
-  "/api/auth/telegram/register/start", // signup via bot: mint a /start deep-link token
-  "/api/auth/telegram/register/status", // signup via bot: poll until the user pressed Start
-  "/api/auth/telegram/login/start", // login via bot: mint a /start deep-link token
-  "/api/auth/telegram/login/status", // login via bot: poll until the user pressed Start
-  "/api/telegram/webhook", // Telegram pushes bot updates (/start) here
-  "/api/tg/auth", // Telegram Mini App: validates signed initData before issuing a session
-  "/api/tg/preferences", // Telegram Mini App: save settings by signed initData when cookies are unavailable
-  "/api/auth/recover/start", // password recovery: ask the bot to DM a code
-  "/api/auth/recover/complete", // password recovery: submit code + new password
   "/api/auth/impersonation/stop", // restore admin session from admin_sid while impersonating
 ]);
 app.addHook("onRequest", async (req, reply) => {
@@ -325,8 +311,7 @@ const buildLibraryVideo = makeBuildLibraryVideo({
 }); // SINGLE implementation — videos routes AND the gen-queue worker call this one.
 
 // Failure side-effects for refreshAccountStats() — replays exactly what the inline /api/stats/refresh
-// used to do per channel: server log + error_log row + a notification for the channel's owner. Shared
-// by the HTTP refresh route and the Telegram stats bot so both behave identically.
+// used to do per channel: server log + error_log row + a notification for the channel's owner.
 const statsRefreshHooks: RefreshHooks = {
   onAnalyticsError: (a, err, msg) => {
     app.log.error({ err: String(err), accountId: a.id }, "youtube analytics refresh failed");
@@ -375,17 +360,6 @@ const circleYouTube = new CircleYouTubePublisher(db, circlePipeline, createYouTu
 registerPasswordRoutes(app, db);
 registerPsychCardsRoutes(app, db);
 registerPacksRoutes(app, db);
-// Telegram login + account binding + bot-delivered password recovery (public routes whitelisted above)
-// + the in-bot channel-statistics menu (mirrors the website's Statistics tab; reuses refreshAccountStats).
-registerTelegramRoutes(app, db, {
-  setSessionCookie,
-  accountCreds,
-  redirectUri: REDIRECT_URI,
-  analyticsRange: (days) => youtubeAnalyticsRange(new Date(), days),
-  summarizeStored: (accountId, from, to) => summarizeStoredAnalytics(db, accountId, from, to),
-  formatStatsError: ytErrorMessage,
-  refreshHooks: statsRefreshHooks,
-});
 registerAuthRoutes(app, db, deps);
 registerFilesRoutes(app, db, deps);
 registerSettingsKeysRoutes(app, db, { ...deps, chromePath: base.chromePath });
@@ -434,11 +408,7 @@ app
       enqueueSocial: (account, video, runAt) => socialService.enqueueForAccount(account.userId!, account.id, video.id, video.title, runAt),
       redirectUri: REDIRECT_URI,
       log: (m) => app.log.info(m),
-      notifier, // alert the channel owner (inbox + Telegram) when a token dies mid-schedule
-    });
-    const telegramDigestScheduler = startTelegramDigestScheduler({
-      db,
-      log: (m) => app.log.info(m),
+      notifier,
     });
     const geminiTtsLocalJobs = startGeminiTtsLocalJobRunner({
       log: (m) => app.log.info(m),
@@ -459,7 +429,6 @@ app
           stopScheduler: () => {
             socialRunner.stop();
             scheduler.stop();
-            telegramDigestScheduler.stop();
             geminiTtsLocalJobs.stop();
             void mapPipeline.close();
             void mapPublisher.close();

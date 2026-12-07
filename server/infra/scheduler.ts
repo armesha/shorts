@@ -127,7 +127,7 @@ export interface SchedulerOpts {
   credsForAccount: (account: Account) => ClientCreds | null;
   redirectUri: string;
   log: (msg: string) => void;
-  /** Shared SSE/Telegram notifier — used to alert the owner when a channel's token dies mid-schedule. */
+  /** Shared inbox notifier — used to alert the owner when a channel's token dies mid-schedule. */
   notifier: Notifier;
   enqueueSocial?: (account: Account, video: Video, runAt: string) => unknown | Promise<unknown>;
 }
@@ -300,7 +300,7 @@ export function startScheduler(opts: SchedulerOpts) {
         if (claimedVideoId != null) opts.db.releaseVideoPost(claimedVideoId); // un-claim on upload error
         const reason = ytErrorReason(err);
         // Dead/revoked token → flag the channel so /channels shows "needs reconnect" (not just a history line).
-        // On the first failure (healthy→broken edge) alert the owner once: inbox + Telegram DM if linked.
+        // On the first failure (healthy→broken edge) alert the owner once: send an inbox notification.
         if (acc.platform === "youtube" && isYtAuthError(err) && opts.db.markAuthError(acc.id, reason, new Date().toISOString()))
           void opts.notifier.notifyChannelDisconnected(acc, reason);
         opts.db.addHistory({

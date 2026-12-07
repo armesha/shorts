@@ -120,20 +120,7 @@ export interface UserAuth {
   timezone: string;
   failedAttempts: number;
   lockedUntil: string | null;
-  telegramId: string | null; // linked Telegram user id (for "Login with Telegram" + recovery)
-  telegramUsername: string | null; // @username (or display name) shown in Settings
   createdAt: string;
-}
-
-export type TelegramDigestFrequency = "off" | "daily" | "weekly";
-
-export interface TelegramPreferences {
-  postSuccess: boolean;
-  postFailures: boolean;
-  generationDone: boolean;
-  quotaWarnings: boolean;
-  channelAlerts: boolean;
-  statsDigest: TelegramDigestFrequency;
 }
 
 /** One snapshot of a channel's YouTube totals (subscribers/views/videos) at a point in time. */

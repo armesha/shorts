@@ -1,6 +1,3 @@
-// Shared YouTube-Analytics date-range + summary helpers. Used by both index.ts (stats routes) AND
-// registerTelegramRoutes (the in-bot stats menu), so the date math + stored-row summarizer live in ONE
-// place. Moved VERBATIM from index.ts. Pure helpers + one db-summary fn (db passed in by the caller).
 import type { Db } from "../db.ts";
 
 export function isoDate(d: Date): string {
